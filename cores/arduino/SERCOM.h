@@ -19,10 +19,18 @@
 #ifndef _SERCOM_CLASS_
 #define _SERCOM_CLASS_
 
-#include <samd.h>
+#include "sam.h"
 
-#define SERCOM_FREQ_REF      48000000
-#define SERCOM_NVIC_PRIORITY ((1<<__NVIC_PRIO_BITS) - 1)
+#define LOW_BAUD_RATE_MODE  0
+
+//#define SERCOM_FREQ_REF 48000000
+#if(LOW_BAUD_RATE_MODE)
+	#define SERCOM_FREQ_REF 8000000
+	#define SERCOM_FREQ_REF_SUP 48000000
+#else
+	#define SERCOM_FREQ_REF 48000000
+#endif
+
 
 typedef enum
 {
@@ -158,15 +166,12 @@ class SERCOM
 		bool availableDataUART( void ) ;
 		bool isBufferOverflowErrorUART( void ) ;
 		bool isFrameErrorUART( void ) ;
-		void clearFrameErrorUART( void ) ;
 		bool isParityErrorUART( void ) ;
 		bool isDataRegisterEmptyUART( void ) ;
 		uint8_t readDataUART( void ) ;
 		int writeDataUART(uint8_t data) ;
 		bool isUARTError() ;
 		void acknowledgeUARTError() ;
-		void enableDataRegisterEmptyInterruptUART();
-		void disableDataRegisterEmptyInterruptUART();
 
 		/* ========== SPI ========== */
 		void initSPI(SercomSpiTXPad mosi, SercomRXPad miso, SercomSpiCharSize charSize, SercomDataOrder dataOrder) ;
@@ -186,7 +191,7 @@ class SERCOM
 		bool isReceiveCompleteSPI( void ) ;
 
 		/* ========== WIRE ========== */
-		void initSlaveWIRE(uint8_t address, bool enableGeneralCall = false) ;
+		void initSlaveWIRE(uint8_t address) ;
 		void initMasterWIRE(uint32_t baudrate) ;
 
 		void resetWIRE( void ) ;
@@ -202,8 +207,6 @@ class SERCOM
 		bool isSlaveWIRE( void ) ;
 		bool isBusIdleWIRE( void ) ;
 		bool isBusOwnerWIRE( void ) ;
-		bool isArbLostWIRE( void );
-		bool isBusBusyWIRE( void );
 		bool isDataReadyWIRE( void ) ;
 		bool isStopDetectedWIRE( void ) ;
 		bool isRestartDetectedWIRE( void ) ;
@@ -218,11 +221,6 @@ class SERCOM
 		uint8_t calculateBaudrateSynchronous(uint32_t baudrate) ;
 		uint32_t division(uint32_t dividend, uint32_t divisor) ;
 		void initClockNVIC( void ) ;
-
-		// Flag set when data is loaded into sercom->USART.DATA.reg.
-		// Helps with preventing UART lockups when flushing on startup
-		// and the asyncronous nature of the DRE and TXC interrupt flags.
-		bool onFlushWaitUartTXC = false;
 };
 
 #endif

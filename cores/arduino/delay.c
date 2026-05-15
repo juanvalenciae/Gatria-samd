@@ -16,6 +16,7 @@
   Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
+#include "delay.h"
 #include "Arduino.h"
 
 #ifdef __cplusplus
@@ -25,7 +26,7 @@ extern "C" {
 /** Tick Counter united by ms */
 static volatile uint32_t _ulTickCount=0 ;
 
-unsigned long millis( void )
+uint32_t millis( void )
 {
 // todo: ensure no interrupts
   return _ulTickCount ;
@@ -35,7 +36,7 @@ unsigned long millis( void )
 // Theory: repeatedly take readings of SysTick counter, millis counter and SysTick interrupt pending flag.
 // When it appears that millis counter and pending is stable and SysTick hasn't rolled over, use these
 // values to calculate micros. If there is a pending SysTick, add one to the millis counter in the calculation.
-unsigned long micros( void )
+uint32_t micros( void )
 {
   uint32_t ticks, ticks2;
   uint32_t pend, pend2;
@@ -60,24 +61,19 @@ unsigned long micros( void )
   // a runtime multiplication and shift, saving a few cycles
 }
 
-void delay( unsigned long ms )
+void delay( uint32_t ms )
 {
-  if (ms == 0)
+  if ( ms == 0 )
   {
-    return;
+    return ;
   }
 
-  uint32_t start = micros();
+  uint32_t start = _ulTickCount ;
 
-  while (ms > 0)
+  do
   {
-    yield();
-    while (ms > 0 && (micros() - start) >= 1000)
-    {
-      ms--;
-      start += 1000;
-    }
-  }
+    yield() ;
+  } while ( _ulTickCount - start < ms ) ;
 }
 
 #include "Reset.h" // for tickReset()
@@ -87,47 +83,6 @@ void SysTick_DefaultHandler(void)
   // Increment tick count each ms
   _ulTickCount++;
   tickReset();
-}
-
-/**
- * \brief Pauses the program for the amount of time (in microseconds) specified as parameter.
- *
- * \param dwUs the number of microseconds to pause (uint32_t)
- */
-void delayMicroseconds( unsigned int usec )
-{
-  if ( usec == 0 )
-  {
-    return ;
-  }
-
-  /*
-   *  The following loop:
-   *
-   *    for (; ul; ul--) {
-   *      __asm__ volatile("");
-   *    }
-   *
-   *  produce the following assembly code:
-   *
-   *    loop:
-   *      subs r3, #1        // 1 Core cycle
-   *      bne.n loop         // 1 Core cycle + 1 if branch is taken
-   */
-
-  // VARIANT_MCK / 1000000 == cycles needed to delay 1uS
-  //                     3 == cycles used in a loop
-  uint32_t n = usec * (VARIANT_MCK / 1000000) / 3;
-  __asm__ __volatile__(
-    "1:              \n"
-    "   sub %0, #1   \n" // substract 1 from %0 (n)
-    "   bne 1b       \n" // if result is not 0 jump to 1
-    : "+r" (n)           // '%0' is n variable with RW constraints
-    :                    // no input
-    :                    // no clobber
-  );
-  // https://gcc.gnu.org/onlinedocs/gcc/Extended-Asm.html
-  // https://gcc.gnu.org/onlinedocs/gcc/Extended-Asm.html#Volatile
 }
 
 #ifdef __cplusplus

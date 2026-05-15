@@ -22,7 +22,7 @@
  extern "C" {
 #endif
 
-void pinMode( pin_size_t ulPin, PinMode ulMode )
+void pinMode( uint32_t ulPin, uint32_t ulMode )
 {
   // Handle the case the pin isn't usable as PIO
   if ( g_APinDescription[ulPin].ulPinType == PIO_NOT_A_PIN )
@@ -58,8 +58,11 @@ void pinMode( pin_size_t ulPin, PinMode ulMode )
     break ;
 
     case OUTPUT:
-      // enable input, to support reading back values, with pullups disabled
-      PORT->Group[g_APinDescription[ulPin].ulPort].PINCFG[g_APinDescription[ulPin].ulPin].reg=(uint8_t)(PORT_PINCFG_INEN) ;
+      // enable input, to support reading back values
+      PORT->Group[g_APinDescription[ulPin].ulPort].PINCFG[g_APinDescription[ulPin].ulPin].bit.INEN = 1 ;
+
+      // disable pullups
+      PORT->Group[g_APinDescription[ulPin].ulPort].PINCFG[g_APinDescription[ulPin].ulPin].bit.PULLEN = 0 ;
 
       // Set pin to output mode
       PORT->Group[g_APinDescription[ulPin].ulPort].DIRSET.reg = (uint32_t)(1<<g_APinDescription[ulPin].ulPin) ;
@@ -71,7 +74,7 @@ void pinMode( pin_size_t ulPin, PinMode ulMode )
   }
 }
 
-void digitalWrite( pin_size_t ulPin, PinStatus ulVal )
+void digitalWrite( uint32_t ulPin, uint32_t ulVal )
 {
   // Handle the case the pin isn't usable as PIO
   if ( g_APinDescription[ulPin].ulPinType == PIO_NOT_A_PIN )
@@ -102,7 +105,7 @@ void digitalWrite( pin_size_t ulPin, PinStatus ulVal )
   return ;
 }
 
-PinStatus digitalRead( pin_size_t ulPin )
+int digitalRead( uint32_t ulPin )
 {
   // Handle the case the pin isn't usable as PIO
   if ( g_APinDescription[ulPin].ulPinType == PIO_NOT_A_PIN )

@@ -19,24 +19,33 @@
 #ifndef __USBDESC_H__
 #define __USBDESC_H__
 
-#ifdef USBCON
-
 // CDC or HID can be enabled together.
-#ifndef CDC_DISABLED
 #define CDC_ENABLED
-#endif
-
-#ifndef PLUGGABLE_USB_DISABLED
 #define PLUGGABLE_USB_ENABLED
+
+#ifdef CDC_ENABLED
+#define CDC_INTERFACE_COUNT 2
+#define CDC_ENPOINT_COUNT 3
 #endif
 
-#define ISERIAL_MAX_LEN        65
+// CDC
+#define CDC_ACM_INTERFACE	0	// CDC ACM
+#define CDC_DATA_INTERFACE	1	// CDC Data
+#define CDC_FIRST_ENDPOINT  1
+#define CDC_ENDPOINT_ACM	1
+#define CDC_ENDPOINT_OUT	2
+#define CDC_ENDPOINT_IN		3
+
+#ifdef CDC_ENABLED
+#define CDC_RX CDC_ENDPOINT_OUT
+#define CDC_TX CDC_ENDPOINT_IN
+#endif
+
+#define ISERIAL_MAX_LEN        20
 
 // Defined string description
 #define IMANUFACTURER	1
 #define IPRODUCT    2
 #define ISERIAL    3
-
-#endif /* USBCON */
 
 #endif /* __USBDESC_H__ */

@@ -18,8 +18,8 @@
 
 #pragma once
 
-// The definitions here needs a SAMD core >=1.6.10
-#define ARDUINO_SAMD_VARIANT_COMPLIANCE 10610
+// The definitions here needs a SAMD core >=1.6.6
+#define ARDUINO_SAMD_VARIANT_COMPLIANCE 10606
 
 #include <WVariant.h>
 
@@ -36,10 +36,7 @@
 // ----
 
 // Number of pins defined in PinDescription array
-#ifdef __cplusplus
-extern "C" unsigned int PINCOUNT_fn();
-#endif
-#define PINS_COUNT           (PINCOUNT_fn())
+#define PINS_COUNT           (26u)
 #define NUM_DIGITAL_PINS     (22u)
 #define NUM_ANALOG_INPUTS    (7u)
 #define NUM_ANALOG_OUTPUTS   (1u)
@@ -112,7 +109,7 @@ static const uint8_t SCK  = PIN_SPI_SCK;
 #define PIN_SPI1_MOSI (26u)
 #define PIN_SPI1_SCK  (27u)
 #define PIN_SPI1_SS   (28u)
-#define PERIPH_SPI1   sercom4
+#define PERIPH_SPI1   sercom2
 #define PAD_SPI1_TX   SPI_PAD_0_SCK_1
 #define PAD_SPI1_RX   SERCOM_RX_PAD_3
 static const uint8_t SS1   = PIN_SPI1_SS;
@@ -127,8 +124,8 @@ static const uint8_t SCK1  = PIN_SPI1_SCK;
 // Wire
 #define PIN_WIRE_SDA        (11u)
 #define PIN_WIRE_SCL        (12u)
-#define PERIPH_WIRE         sercom2
-#define WIRE_IT_HANDLER     SERCOM2_Handler
+#define PERIPH_WIRE         sercom0
+#define WIRE_IT_HANDLER     SERCOM0_Handler
 static const uint8_t SDA = PIN_WIRE_SDA;
 static const uint8_t SCL = PIN_WIRE_SCL;
 
@@ -178,14 +175,6 @@ extern Uart Serial1;
 #define PAD_SERIAL1_TX (UART_TX_PAD_2)
 #define PAD_SERIAL1_RX (SERCOM_RX_PAD_3)
 #endif // __cplusplus
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-unsigned int PINCOUNT_fn();
-#ifdef __cplusplus
-}
-#endif
 
 // These serial port names are intended to allow libraries and architecture-neutral
 // sketches to automatically default to the correct port name for a particular type

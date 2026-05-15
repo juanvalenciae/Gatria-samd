@@ -23,8 +23,6 @@
 
 #include "utility/I2SDoubleBuffer.h"
 
-#define I2S_HAS_SET_BUFFER_SIZE 1
-
 typedef enum {
   I2S_PHILIPS_MODE,
   I2S_RIGHT_JUSTIFIED_MODE,
@@ -53,7 +51,7 @@ public:
   virtual size_t write(uint8_t);
   virtual size_t write(const uint8_t *buffer, size_t size);
 
-  virtual int availableForWrite();
+  virtual size_t availableForWrite();
 
   int read(void* buffer, size_t size);
 
@@ -63,8 +61,6 @@ public:
 
   void onTransmit(void(*)(void));
   void onReceive(void(*)(void));
-
-  void setBufferSize(int bufferSize);
 
 private:
   int begin(int mode, long sampleRate, int bitsPerSample, bool driveClock);
@@ -111,8 +107,6 @@ private:
 
 #if I2S_INTERFACES_COUNT > 0
 extern I2SClass I2S;
-#else
-#error "I2S is not supported on your board!"
 #endif
 
 #endif

@@ -23,34 +23,17 @@
 #include "sam_ba_serial.h"
 #include "board_definitions.h"
 #include "board_driver_led.h"
-#include "board_driver_i2c.h"
-#include "board_driver_pmic.h"
-#include "board_driver_jtag.h"
 #include "sam_ba_usb.h"
 #include "sam_ba_cdc.h"
 
 extern uint32_t __sketch_vectors_ptr; // Exported value from linker script
 extern void board_init(void);
 
+#if (defined DEBUG) && (DEBUG == 1)
 volatile uint32_t* pulSketch_Start_Address;
-
-static void jump_to_application(void) {
-
-  /* Rebase the Stack Pointer */
-  __set_MSP( (uint32_t)(__sketch_vectors_ptr) );
-
-  /* Rebase the vector table base address */
-  SCB->VTOR = ((uint32_t)(&__sketch_vectors_ptr) & SCB_VTOR_TBLOFF_Msk);
-
-  /* Jump to application Reset Handler in the application */
-  asm("bx %0"::"r"(*pulSketch_Start_Address));
-}
+#endif
 
 static volatile bool main_b_cdc_enable = false;
-
-#ifdef CONFIGURE_PMIC
-static volatile bool jump_to_app = false;
-#endif
 
 /**
  * \brief Check the application startup condition
@@ -60,6 +43,10 @@ static void check_start_application(void)
 {
 //  LED_init();
 //  LED_off();
+
+#if (!defined DEBUG) || ((defined DEBUG) && (DEBUG == 0))
+uint32_t* pulSketch_Start_Address;
+#endif
 
   /*
    * Test sketch stack pointer @ &__sketch_vectors_ptr
@@ -106,16 +93,6 @@ static void check_start_application(void)
       return;
     }
 
-#ifdef HAS_EZ6301QI
-    // wait a tiny bit for the EZ6301QI to settle,
-    // as it's connected to RESETN and might reset
-    // the chip when the cable is plugged in fresh
-
-    for (uint32_t i=0; i<2500; i++) /* 10ms */
-      /* force compiler to not optimize this... */
-      __asm__ __volatile__("");
-#endif
-
     /* First tap */
     BOOT_DOUBLE_TAP_DATA = DOUBLE_TAP_MAGIC;
 
@@ -153,12 +130,15 @@ static void check_start_application(void)
 */
 
 //  LED_on();
-#ifdef CONFIGURE_PMIC
-  jump_to_app = true;
-#else
-  jump_to_application();
-#endif
 
+  /* Rebase the Stack Pointer */
+  __set_MSP( (uint32_t)(__sketch_vectors_ptr) );
+
+  /* Rebase the vector table base address */
+  SCB->VTOR = ((uint32_t)(&__sketch_vectors_ptr) & SCB_VTOR_TBLOFF_Msk);
+
+  /* Jump to application Reset Handler in the application */
+  asm("bx %0"::"r"(*pulSketch_Start_Address));
 }
 
 #if DEBUG_ENABLE
@@ -175,7 +155,7 @@ static void check_start_application(void)
  */
 int main(void)
 {
-#if defined(SAM_BA_USBCDC_ONLY)  ||  defined(SAM_BA_BOTH_INTERFACES)
+#if SAM_BA_INTERFACE == SAM_BA_USBCDC_ONLY  ||  SAM_BA_INTERFACE == SAM_BA_BOTH_INTERFACES
   P_USB_CDC pCdc;
 #endif
   DEBUG_PIN_HIGH;
@@ -188,39 +168,12 @@ int main(void)
   board_init();
   __enable_irq();
 
-#ifdef CONFIGURE_PMIC
-  configure_pmic();
-#endif
-
-#ifdef ENABLE_JTAG_LOAD
-  uint32_t temp ;
-  // Get whole current setup for both odd and even pins and remove odd one
-  temp = (PORT->Group[0].PMUX[27 >> 1].reg) & PORT_PMUX_PMUXE( 0xF ) ;
-  // Set new muxing
-  PORT->Group[0].PMUX[27 >> 1].reg = temp|PORT_PMUX_PMUXO( 7 ) ;
-  // Enable port mux
-  PORT->Group[0].PINCFG[27].reg |= PORT_PINCFG_PMUXEN ;
-  clockout(0, 1);
-
-  jtagInit();
-  if ((jtagBitstreamVersion() & 0xFF000000) != 0xB0000000) {
-    // FPGA is not in the bootloader, restart it
-    jtagReload();    
-  }
-#endif
-
-#ifdef CONFIGURE_PMIC
-  if (jump_to_app == true) {
-    jump_to_application();
-  }
-#endif
-
-#if defined(SAM_BA_UART_ONLY)  ||  defined(SAM_BA_BOTH_INTERFACES)
+#if SAM_BA_INTERFACE == SAM_BA_UART_ONLY  ||  SAM_BA_INTERFACE == SAM_BA_BOTH_INTERFACES
   /* UART is enabled in all cases */
   serial_open();
 #endif
 
-#if defined(SAM_BA_USBCDC_ONLY)  ||  defined(SAM_BA_BOTH_INTERFACES)
+#if SAM_BA_INTERFACE == SAM_BA_USBCDC_ONLY  ||  SAM_BA_INTERFACE == SAM_BA_BOTH_INTERFACES
   pCdc = usb_init();
 #endif
 
@@ -239,7 +192,7 @@ int main(void)
   /* Wait for a complete enum on usb or a '#' char on serial line */
   while (1)
   {
-#if defined(SAM_BA_USBCDC_ONLY)  ||  defined(SAM_BA_BOTH_INTERFACES)
+#if SAM_BA_INTERFACE == SAM_BA_USBCDC_ONLY  ||  SAM_BA_INTERFACE == SAM_BA_BOTH_INTERFACES
     if (pCdc->IsConfigured(pCdc) != 0)
     {
       main_b_cdc_enable = true;
@@ -257,7 +210,7 @@ int main(void)
     }
 #endif
 
-#if defined(SAM_BA_UART_ONLY)  ||  defined(SAM_BA_BOTH_INTERFACES)
+#if SAM_BA_INTERFACE == SAM_BA_UART_ONLY  ||  SAM_BA_INTERFACE == SAM_BA_BOTH_INTERFACES
     /* Check if a '#' has been received */
     if (!main_b_cdc_enable && serial_sharp_received())
     {

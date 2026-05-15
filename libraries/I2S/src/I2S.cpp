@@ -280,7 +280,7 @@ size_t I2SClass::write(const uint8_t *buffer, size_t size)
   return write((const void*)buffer, size);
 }
 
-int I2SClass::availableForWrite()
+size_t I2SClass::availableForWrite()
 {
   if (_state != I2S_STATE_TRANSMITTER) {
     enableTransmitter();
@@ -396,33 +396,18 @@ void I2SClass::onReceive(void(*function)(void))
   _onReceive = function;
 }
 
-void I2SClass::setBufferSize(int bufferSize)
-{
-  _doubleBuffer.setSize(bufferSize);
-}
-
 void I2SClass::enableClock(int divider)
 {
-  int div = SystemCoreClock / divider;
-  int src = GCLK_GENCTRL_SRC_DFLL48M_Val;
-
-  if (div > 255) {
-    // divider is too big, use 8 MHz oscillator instead
-    div = 8000000 / divider;
-    src = GCLK_GENCTRL_SRC_OSC8M_Val;
-  }
-
   // configure the clock divider
   while (GCLK->STATUS.bit.SYNCBUSY);
   GCLK->GENDIV.bit.ID = _clockGenerator;
-  GCLK->GENDIV.bit.DIV = div;
+  GCLK->GENDIV.bit.DIV = SystemCoreClock / divider;
 
   // use the DFLL as the source
   while (GCLK->STATUS.bit.SYNCBUSY);
   GCLK->GENCTRL.bit.ID = _clockGenerator;
-  GCLK->GENCTRL.bit.SRC = src;
+  GCLK->GENCTRL.bit.SRC = GCLK_GENCTRL_SRC_DFLL48M_Val;
   GCLK->GENCTRL.bit.IDC = 1;
-  GCLK->GENCTRL.bit.DIVSEL = 0;
   GCLK->GENCTRL.bit.GENEN = 1;
 
   // enable
